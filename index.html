@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>태플 (TAPPLE) - 한국어 초성 스피드 파티 게임</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --wheel-blue: #0284c7;
+            --wheel-blue-dark: #0369a1;
+            --wheel-rim: #0f172a;
+            --btn-yellow: #facc15;
+            --btn-yellow-shadow: #ca8a04;
+            --btn-pressed: #334155;
+            --timer-red: #ef4444;
+            --timer-red-shadow: #b91c1c;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-game {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* Tapple Wheel Outer Chassis */
+        .tapple-wheel-container {
+            position: relative;
+            width: min(64vw, 325px);
+            height: min(64vw, 325px);
+            border-radius: 50%;
+            background: linear-gradient(145deg, #0ea5e9, #0369a1);
+            box-shadow: 
+                0 16px 38px rgba(0, 0, 0, 0.7),
+                inset 0 4px 12px rgba(255, 255, 255, 0.4),
+                inset 0 -8px 20px rgba(0, 0, 0, 0.6),
+                0 0 0 8px #0f172a,
+                0 0 0 11px #38bdf844;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            transition: transform 0.3s ease;
+        }
+
+        /* Inner Ring Track */
+        .tapple-inner-track {
+            position: absolute;
+            width: 64%;
+            height: 64%;
+            border-radius: 50%;
+            background: #0f172a;
+            box-shadow: inset 0 6px 15px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(255, 255, 255, 0.15);
+            z-index: 2;
+        }
+
+        /* 19 Consonant Keys (including Double Consonants) */
+        .consonant-key {
+            position: absolute;
+            width: 12.2%;
+            height: 12.2%;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #fef08a, #facc15);
+            color: #0f172a;
+            font-family: 'Jua', sans-serif;
+            font-size: clamp(0.95rem, 3.6vw, 1.4rem);
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 5;
+            border: 2px solid #fef9c3;
+            box-shadow: 
+                0 4px 0 var(--btn-yellow-shadow),
+                0 7px 10px rgba(0, 0, 0, 0.5);
+            transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+        }
+
+        /* Double Consonant Accent Border */
+        .consonant-key.double-consonant {
+            background: linear-gradient(145deg, #fed7aa, #fb923c);
+            border-color: #ffedd5;
+            box-shadow: 
+                0 4px 0 #c2410c,
+                0 7px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .consonant-key.double-consonant:hover:not(.pressed):not(:disabled) {
+            background: linear-gradient(145deg, #ffedd5, #fdba74);
+        }
+
+        .consonant-key:hover:not(.pressed):not(:disabled) {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: linear-gradient(145deg, #fef9c3, #fde047);
+            z-index: 8;
+        }
+
+        .consonant-key:active:not(.pressed):not(:disabled) {
+            transform: translate(-50%, -44%) scale(0.95);
+            box-shadow: 0 2px 0 var(--btn-yellow-shadow), 0 3px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Pressed / Disabled Consonant Key */
+        .consonant-key.pressed {
+            background: #1e293b;
+            color: #475569;
+            border-color: #334155;
+            transform: translate(-50%, -42%) scale(0.9);
+            box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.85), 0 1px 0 #0f172a;
+            cursor: not-allowed;
+        }
+
+        /* Highlighted key pressed in current turn */
+        .consonant-key.current-turn-pressed {
+            background: #064e3b;
+            color: #34d399;
+            border-color: #10b981;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8), 0 0 12px rgba(16, 185, 129, 0.5);
+        }
+
+        /* Center Red Timer Dome */
+        .center-timer-btn {
+            position: relative;
+            z-index: 10;
+            width: 47%;
+            height: 47%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 65%, #991b1b 100%);
+            border: 4px solid #fecaca;
+            box-shadow: 
+                0 10px 0 #7f1d1d,
+                0 16px 28px rgba(0, 0, 0, 0.75),
+                inset 0 4px 10px rgba(255, 255, 255, 0.45);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .center-timer-btn:active {
+            transform: translateY(6px) scale(0.97);
+            box-shadow: 
+                0 4px 0 #7f1d1d,
+                0 8px 15px rgba(0, 0, 0, 0.75),
+                inset 0 2px 6px rgba(255, 255, 255, 0.3);
+        }
+
+        .center-timer-btn.urgent {
+            animation: pulse-urgent 0.45s infinite alternate;
+        }
+
+        @keyframes pulse-urgent {
+            from {
+                box-shadow: 0 10px 0 #7f1d1d, 0 0 15px rgba(239, 68, 68, 0.6);
+            }
+            to {
+                box-shadow: 0 10px 0 #7f1d1d, 0 0 35px rgba(254, 202, 202, 0.95);
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 9999px;
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Active Turn Spotlight Card */
+        .active-turn-spotlight {
+            background: linear-gradient(145deg, rgba(250, 204, 21, 0.25), rgba(15, 23, 42, 0.96) 58%);
+            border: 2px solid #facc15;
+            box-shadow:
+                0 0 24px rgba(250, 204, 21, 0.28),
+                0 10px 24px rgba(0, 0, 0, 0.55);
+            animation: turn-glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes turn-glow {
+            from {
+                box-shadow: 0 0 14px rgba(250, 204, 21, 0.2), 0 10px 24px rgba(0, 0, 0, 0.55);
+            }
+            to {
+                box-shadow: 0 0 28px rgba(250, 204, 21, 0.45), 0 10px 24px rgba(0, 0, 0, 0.55);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500 to-yellow-400 flex items-center justify-center shadow-lg border-2 border-white/20">
+                <span class="font-game text-slate-950 text-lg font-bold">ㅌ</span>
+            </div>
+            <div>
+                <h1 class="font-game text-lg sm:text-xl tracking-wide bg-gradient-to-r from-yellow-300 via-amber-200 to-sky-300 bg-clip-text text-transparent">
+                    태플 TAPPLE
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-rules" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition flex items-center gap-1">
+                <span>📖</span> <span class="hidden sm:inline">게임 규칙</span>
+            </button>
+            <button id="btn-sound" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="소리 켜기/끄기">
+                <span id="sound-icon">🔊</span>
+            </button>
+            <button id="btn-home" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-xs sm:text-sm font-semibold border border-rose-800/60 transition">
+                처음으로
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-1.5 flex flex-col items-center justify-center">
+
+        <!-- ==================== 1. SETUP SCREEN ==================== -->
+        <section id="screen-setup" class="w-full max-w-xl bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl backdrop-blur-md">
+            <div class="text-center mb-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold tracking-wider mb-2 border border-sky-500/30">
+                    한국어 초성 스피드 파티 게임
+                </span>
+                <h2 class="font-game text-3xl sm:text-4xl text-white">게임 참가자 설정</h2>
+                <p id="setup-subtitle-time" class="text-slate-400 text-sm mt-1">10초 안에 주제에 맞는 단어를 외치고 초성을 누르세요!</p>
+            </div>
+
+            <!-- Player Count, Turn Time & Goal Crowns -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <div class="bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700/70">
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-2">인원 (2~10명)</label>
+                    <div class="flex items-center justify-between">
+                        <button id="btn-dec-players" type="button" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg active:scale-95 transition">-</button>
+                        <span id="player-count-display" class="font-game text-xl text-yellow-400">4명</span>
+                        <button id="btn-inc-players" type="button" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg active:scale-95 transition">+</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700/70">
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-2">제한 시간 (5~30초)</label>
+                    <div class="flex items-center justify-between">
+                        <button id="btn-dec-time" type="button" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg active:scale-95 transition">-</button>
+                        <span id="turn-time-display" class="font-game text-xl text-rose-400">10초</span>
+                        <button id="btn-inc-time" type="button" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg active:scale-95 transition">+</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700/70">
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-2">목표 왕관 갯수</label>
+                    <div class="flex items-center justify-between">
+                        <button id="btn-dec-target" type="button" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg active:scale-95 transition">-</button>
+                        <span id="win-target-display" class="font-game text-xl text-sky-400">3개</span>
+                        <button id="btn-inc-target" type="button" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg active:scale-95 transition">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Names Header & Sort Button -->
+            <div class="flex items-center justify-between mb-2.5">
+                <span class="text-sm font-bold text-slate-300">플레이어 이름 입력</span>
+                <div class="flex gap-2">
+                    <button id="btn-shuffle-players" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition flex items-center gap-1">
+                        <span>🎲</span> 순서 섞기
+                    </button>
+                    <button id="btn-sort-players" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-200 text-xs font-semibold border border-indigo-700/60 transition flex items-center gap-1">
+                        <span>🔤</span> 가나다순 정렬
+                    </button>
+                </div>
+            </div>
+
+            <!-- Player Inputs Grid -->
+            <div id="player-inputs-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1 mb-5">
+                <!-- Dynamic Inputs -->
+            </div>
+
+            <!-- View All Topics Accordion / Preview on Setup Screen -->
+            <div class="mb-5 bg-slate-950/70 border border-slate-800 rounded-2xl overflow-hidden">
+                <button id="btn-toggle-all-topics" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800/50 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="text-base">📋</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-200">전체 제시어 목록 보기</span>
+                        <span id="total-topics-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold border border-sky-500/30">총 56개</span>
+                    </div>
+                    <span id="all-topics-arrow" class="text-slate-400 text-xs font-bold transition-transform duration-200">▼ 펼치기</span>
+                </button>
+                <div id="all-topics-panel" class="hidden px-4 pb-4 pt-1 border-t border-slate-800/80">
+                    <div class="mb-2.5">
+                        <input type="text" id="input-search-topics" placeholder="🔍 제시어 검색 (예: 음식, 동물, 브랜드...)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-400">
+                    </div>
+                    <div id="all-topics-list" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1">
+                        <!-- Topic tags injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Game Button -->
+            <button id="btn-start-game" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 hover:from-yellow-300 hover:to-orange-300 text-slate-950 font-game text-2xl shadow-lg shadow-amber-500/20 active:scale-[0.99] transition cursor-pointer">
+                게임 시작하기! 🚀
+            </button>
+        </section>
+
+        <!-- ==================== 2. TOPIC SELECTION SCREEN ==================== -->
+        <section id="screen-topic" class="hidden w-full max-w-xl bg-slate-900/95 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl text-center">
+            <div class="mb-4">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold mb-2">
+                    <span id="topic-round-badge">ROUND 1</span>
+                    <span>•</span>
+                    <span id="topic-pot-badge">걸린 왕관: 1개</span>
+                </div>
+                <h2 class="font-game text-2xl sm:text-3xl text-white">
+                    <span id="topic-chooser-name" class="text-yellow-400 underline decoration-wavy decoration-yellow-500/50">플레이어 1</span>님의 라운드 주제
+                </h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">랜덤 배정으로 주제를 뽑아 확인하거나 카드/직접 입력을 선택하세요!</p>
+            </div>
+
+            <!-- Primary Random Topic Roulette Banner & Confirm Flow -->
+            <div class="mb-5 p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-rose-500/20 border-2 border-yellow-400/60 shadow-lg">
+                <div class="text-[11px] font-extrabold text-yellow-300 uppercase tracking-widest mb-1">🎰 랜덤 주제 룰렛</div>
+                <div id="roulette-topic-display" class="font-game text-2xl sm:text-3xl text-white py-2 px-3 rounded-xl bg-slate-950/70 border border-slate-800 mb-3 min-h-[54px] flex items-center justify-center transition-all">
+                    과일 및 채소
+                </div>
+                <div id="roulette-default-actions" class="flex gap-2">
+                    <button id="btn-random-assign-start" type="button" class="flex-1 py-3.5 px-4 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 hover:from-yellow-300 hover:to-orange-300 text-slate-950 font-game text-xl sm:text-2xl shadow-lg shadow-amber-500/25 active:scale-95 transition flex items-center justify-center gap-2">
+                        <span>🎲</span> 랜덤 주제 뽑기!
+                    </button>
+                </div>
+                <!-- Confirmation Box shown after spinning random topic -->
+                <div id="roulette-confirm-box" class="hidden mt-2 pt-3 border-t border-yellow-400/30">
+                    <p class="text-xs sm:text-sm font-bold text-yellow-200 mb-2.5">
+                        이 주제로 라운드를 시작할까요?
+                    </p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-confirm-roulette-start" type="button" class="py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-game text-lg sm:text-xl shadow-md active:scale-95 transition">
+                            ✅ 이 주제로 시작!
+                        </button>
+                        <button id="btn-reroll-roulette-confirm" type="button" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-yellow-300 font-bold text-xs sm:text-sm border border-yellow-400/40 active:scale-95 transition">
+                            🔄 다시 뽑기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secondary Option: Pick from 2 Cards or Custom Input -->
+            <div class="text-left mb-2 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">또는 후보 카드에서 고르기 / 직접 입력</span>
+                <button id="btn-reroll-topics" type="button" class="text-xs text-sky-400 hover:text-sky-300 font-semibold transition">
+                    카드 2장 새로고침 ↻
+                </button>
+            </div>
+
+            <!-- Two Random Topic Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <button id="topic-choice-0" type="button" class="group relative p-4 rounded-2xl bg-gradient-to-br from-sky-900/70 to-slate-800 hover:from-sky-800 hover:to-slate-700 border border-sky-500/40 hover:border-yellow-400 text-left transition-all shadow active:scale-95 flex flex-col justify-between min-h-[96px]">
+                    <span class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">주제 카드 A</span>
+                    <span id="topic-text-0" class="font-game text-lg sm:text-xl text-white group-hover:text-yellow-300 leading-snug my-1">과일 및 채소</span>
+                    <span class="text-[11px] text-slate-400 group-hover:text-slate-200">터치하여 선택 →</span>
+                </button>
+
+                <button id="topic-choice-1" type="button" class="group relative p-4 rounded-2xl bg-gradient-to-br from-indigo-900/70 to-slate-800 hover:from-indigo-800 hover:to-slate-700 border border-indigo-500/40 hover:border-yellow-400 text-left transition-all shadow active:scale-95 flex flex-col justify-between min-h-[96px]">
+                    <span class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider">주제 카드 B</span>
+                    <span id="topic-text-1" class="font-game text-lg sm:text-xl text-white group-hover:text-yellow-300 leading-snug my-1">동물 이름</span>
+                    <span class="text-[11px] text-slate-400 group-hover:text-slate-200">터치하여 선택 →</span>
+                </button>
+            </div>
+
+            <!-- Custom Topic Input -->
+            <div class="flex gap-2 pt-3 border-t border-slate-800">
+                <input type="text" id="input-custom-topic" maxlength="25" placeholder="직접 주제 입력 (예: 우리 반 친구 이름)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-yellow-400">
+                <button id="btn-confirm-custom-topic" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition whitespace-nowrap">
+                    직접 시작
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 3. MAIN GAME BOARD SCREEN ==================== -->
+        <section id="screen-game" class="hidden w-full flex flex-col items-center gap-1.5 sm:gap-2">
+            
+            <!-- Top Compact Bar: Round, Topic & Reroll -->
+            <div class="w-full max-w-6xl bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-1.5 shadow-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="game-round-label" class="px-2.5 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-xs border border-sky-500/30">ROUND 1</span>
+                    <span id="game-overtime-badge" class="hidden px-2 py-0.5 rounded-lg bg-rose-600 text-white font-bold text-xs animate-pulse">
+                        🔥 연장전 (턴당 2개!)
+                    </span>
+                    <span class="text-xs text-slate-400 hidden md:inline">목표 왕관 갯수 <strong id="board-win-target" class="text-sky-400">3</strong>개 · 걸린 왕관 <strong id="game-pot-count" class="text-yellow-400">1개</strong></span>
+                </div>
+
+                <div class="flex items-center justify-center gap-2 flex-1 min-w-0 bg-sky-950/60 border border-sky-500/30 rounded-xl px-3 py-0.5">
+                    <span class="text-[11px] font-bold text-sky-300 shrink-0">주제</span>
+                    <span id="active-topic-title" class="font-game text-sm sm:text-lg text-white truncate">과일 및 채소</span>
+                    <button id="btn-reroll-ingame-topic" type="button" class="shrink-0 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-amber-400/30 active:scale-95 transition flex items-center gap-1" title="주제 다시 뽑기">
+                        <span>🎲</span>
+                        <span>재배정</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs shrink-0 sm:hidden w-full justify-between px-1">
+                    <span class="text-slate-400">목표 왕관 갯수 <strong id="board-win-target-mobile" class="text-sky-400">3</strong>개 · 걸린 왕관 <strong id="game-pot-count-mobile" class="text-yellow-400">1개</strong></span>
+                    <span id="alive-count-label-mobile" class="font-semibold text-emerald-400">생존 4/4</span>
+                </div>
+            </div>
+
+            <!-- 3-Column Single-Screen Layout: Left Turn & Roster | Center Wheel | Right Controls & Roster -->
+            <div class="w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 items-center gap-2 sm:gap-3">
+
+                <!-- Left Panel: Active Turn Spotlight + Players Roster -->
+                <aside class="md:col-span-4 flex flex-col gap-1.5 w-full">
+                    <div class="active-turn-spotlight rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2">
+                        <div class="flex flex-col items-start min-w-0">
+                            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-yellow-400 text-slate-950 text-[10px] font-black tracking-wide mb-0.5 shadow">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-600 animate-ping"></span>
+                                <span>지금 말할 차례!</span>
+                            </div>
+                            <div id="active-player-name" class="font-game text-xl sm:text-2xl text-yellow-300 drop-shadow truncate max-w-full leading-tight">
+                                플레이어 1
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-end bg-slate-950/85 border border-yellow-400/30 rounded-xl px-2.5 py-1 shrink-0">
+                            <span class="text-[10px] text-slate-400 font-semibold">초성 진행</span>
+                            <span id="required-press-badge" class="font-game text-sm sm:text-base text-amber-300">0 / 1개</span>
+                        </div>
+                    </div>
+
+                    <!-- All Players Status List -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2">
+                        <div class="flex items-center justify-between mb-1 px-1">
+                            <span class="text-[11px] font-bold text-slate-400">참가자 순서 & 생존 현황</span>
+                            <span id="alive-count-label" class="text-[11px] font-bold text-emerald-400">생존 4/4명</span>
+                        </div>
+                        <div id="scoreboard-list" class="grid grid-cols-2 gap-1 max-h-[168px] md:max-h-[215px] overflow-y-auto pr-0.5">
+                            <!-- Player Cards injected via JS -->
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Center Panel: TAPPLE CIRCULAR WHEEL -->
+                <div class="md:col-span-5 flex flex-col items-center justify-center py-0.5">
+                    <div id="tapple-wheel" class="tapple-wheel-container">
+                        <!-- Inner Dark Track -->
+                        <div class="tapple-inner-track"></div>
+
+                        <!-- 19 Korean Consonant Buttons (including 쌍자음) injected via JS -->
+
+                        <!-- Center Red Timer Dome Button -->
+                        <button id="btn-center-timer" type="button" class="center-timer-btn" title="단어를 말하고 초성을 누른 뒤 여기를 눌러 턴을 넘기세요!">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-100/90">남은 시간</span>
+                            <span id="timer-seconds" class="font-game text-3xl sm:text-4xl text-white leading-none my-0.5 drop-shadow">10.0</span>
+                            <span id="timer-action-hint" class="text-[10px] font-bold bg-black/35 text-yellow-200 px-2 py-0.5 rounded-full mt-0.5">
+                                초성 누르고 터치!
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Next Turn Preview + Turn & Foul Action Buttons -->
+                <aside class="md:col-span-3 flex flex-col gap-1.5 w-full">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-between md:flex-col md:items-start gap-0.5">
+                        <span class="text-[11px] font-bold text-slate-400">다음 차례</span>
+                        <span id="next-player-name" class="font-game text-base sm:text-lg text-sky-300 truncate max-w-full">플레이어 2 →</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-1 gap-1.5">
+                        <button id="btn-undo-key" type="button" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-bold border border-slate-700 transition flex items-center justify-center gap-1.5" disabled>
+                            <span>↩️</span> 방금 누른 초성 취소
+                        </button>
+                        <button id="btn-foul-out" type="button" class="py-2 px-3 rounded-xl bg-rose-950/90 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-700/70 transition flex items-center justify-center gap-1.5">
+                            <span>🚫</span> 오답 / 중복 탈락
+                        </button>
+                    </div>
+
+                    <div class="hidden md:block bg-slate-950/60 border border-slate-800/80 rounded-2xl p-2.5 text-[11px] text-slate-400 leading-relaxed space-y-1">
+                        <div class="font-bold text-slate-300">💡 빠른 조작</div>
+                        <div>• <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">Space</kbd> : 턴 넘기기</div>
+                        <div>• <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">Backspace</kbd> : 초성 취소</div>
+                    </div>
+                </aside>
+
+            </div>
+        </section>
+
+        <!-- ==================== 4. GAME OVER / VICTORY SCREEN ==================== -->
+        <section id="screen-victory" class="hidden w-full max-w-xl bg-slate-900/95 border-2 border-yellow-400/60 rounded-3xl p-6 sm:p-8 shadow-2xl text-center relative overflow-hidden">
+            <div class="text-5xl mb-2">👑</div>
+            <span class="inline-block px-3 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-bold mb-2">FINAL WINNER</span>
+            <h2 id="winner-name-title" class="font-game text-3xl sm:text-5xl text-yellow-300 mb-2">플레이어 1 우승!</h2>
+            <p class="text-slate-300 text-sm mb-6">축하합니다! 목표 왕관 갯수를 가장 먼저 모았습니다!</p>
+
+            <!-- Final Rankings -->
+            <div class="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 mb-6 text-left">
+                <h3 class="text-xs font-bold text-slate-400 uppercase mb-3">최종 순위</h3>
+                <div id="final-rankings-list" class="space-y-2">
+                    <!-- Rankings injected via JS -->
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-play-again-same" type="button" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-game text-xl shadow-lg transition">
+                    같은 멤버로 다시 하기 🔄
+                </button>
+                <button id="btn-back-to-setup" type="button" class="py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition">
+                    인원/설정 변경
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODALS & TOASTS ==================== -->
+    
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div id="toast-content" class="px-5 py-2.5 rounded-full bg-slate-800/95 border border-yellow-400/60 text-white font-bold text-sm shadow-2xl backdrop-blur-md">
+            알림 메시지
+        </div>
+    </div>
+
+    <!-- Round Event Modal (Elimination, Overtime, Round Win) -->
+    <div id="modal-event" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 text-center shadow-2xl transform transition-all">
+            <div id="modal-event-icon" class="text-5xl mb-3">⏰</div>
+            <h3 id="modal-event-title" class="font-game text-2xl sm:text-3xl text-white mb-2">시간 초과!</h3>
+            <p id="modal-event-desc" class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
+                플레이어 1님이 10초 안에 답하지 못해 이번 라운드에서 탈락했습니다.
+            </p>
+            <button id="btn-modal-event-next" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-game text-xl shadow-lg transition">
+                계속 진행하기
+            </button>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <h3 class="font-game text-2xl text-yellow-400">📖 태플(TAPPLE) 게임 규칙</h3>
+                <button id="btn-close-rules" type="button" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <strong class="text-sky-300 block mb-1">1. 랜덤 주제 배정 및 선택</strong>
+                    라운드 시작 시 <strong>🎲 랜덤 주제 뽑기!</strong> 버튼을 눌러 무작위 주제를 배정받거나, 2장의 후보 카드 중 선택 / 직접 입력할 수 있습니다.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <strong class="text-yellow-300 block mb-1">2. 19개 초성 (쌍자음 포함) 스피드 진행</strong>
+                    자신의 차례가 오면 제한 시간 안에 주제에 맞는 단어를 외치고, 그 단어의 <strong>첫 글자 초성 버튼(ㄱ~ㅎ, 쌍자음 ㄲ·ㄸ·ㅃ·ㅆ·ㅉ 포함)</strong>을 누른 뒤 <strong>가운데 빨간 타이머 버튼</strong>을 눌러 턴을 넘깁니다.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <strong class="text-rose-300 block mb-1">3. 쌍자음 구분 및 탈락 조건</strong>
+                    쌍자음으로 시작하는 단어(예: <strong>까치, 딸기, 빵, 쌀, 짜장면</strong>)는 반드시 해당 <strong>쌍자음 버튼(ㄲ, ㄸ, ㅃ, ㅆ, ㅉ)</strong>을 눌러야 합니다! 시간이 지나거나 이미 눌린 초성, 오답/중복 단어를 말하면 탈락합니다.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <strong class="text-amber-300 block mb-1">4. 연장 라운드 (Sudden Death)</strong>
+                    19개 자음이 모두 눌렸는데 생존자가 2명 이상이면 연장 라운드가 시작됩니다! 모든 버튼이 초기화되고 새 주제가 배정되며, 한 턴에 말하고 눌러야 하는 초성이 <strong>2개 → 3개</strong>로 늘어납니다.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <strong class="text-emerald-300 block mb-1">5. 라운드 승리 및 최종 우승</strong>
+                    라운드 최후의 생존자 1명이 걸린 왕관을 획득합니다. 설정한 <strong>목표 왕관 갯수</strong>(기본 3개)를 먼저 모으면 최종 우승합니다!
+                </div>
+            </div>
+            <button id="btn-confirm-rules" type="button" class="w-full mt-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold transition">
+                확인했습니다!
+            </button>
+        </div>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        /**
+         * ============================================================================
+         * 태플 (TAPPLE) 한국어 파티 보드게임 엔진 (19개 초성 + 쌍자음 + 목표 왕관 갯수)
+         * ============================================================================
+         */
+
+        // 1. 한국어 19개 전체 초성 자음 데이터 (가나다순, 쌍자음 포함)
+        const CONSONANTS = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+        const DOUBLE_CONSONANTS = new Set(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ']);
+
+        // 2. 한국어 파티 게임 주제 카드 56종 내장 데이터베이스
+        const TOPIC_CARDS = [
+            "과일 및 채소", "동물 이름", "음식 및 요리", "나라 및 도시 이름", "직업의 종류",
+            "영화 및 드라마 제목", "스포츠 종목", "유명 브랜드 / 기업", "학교 교실에 있는 것", "냉장고 속에 있는 것",
+            "연예인 / 아이돌 이름", "노래 제목", "편의점에서 살 수 있는 것", "카페 메뉴 / 음료", "곤충 및 바다 생물",
+            "신체 부위", "옷 / 패션 아이템", "집 안 가구 및 가전제품", "문구류 / 학용품", "자동차 / 탈것",
+            "게임 제목", "만화 / 애니메이션 캐릭터", "디저트 / 간식 / 과자", "라면 / 패스트푸드 메뉴", "여행지 / 관광 명소",
+            "악기 이름", "꽃 및 나무 이름", "색깔 / 색상 이름", "취미 활동", "병원 / 약국에서 볼 수 있는 것",
+            "마트에서 파는 식재료", "한식 메뉴", "중식 / 일식 / 양식 메뉴", "동화 / 전래동화 제목", "위인 / 역사 속 인물",
+            "운동기구 / 스포츠 용품", "캠핑 / 소풍 준비물", "욕실 / 화장실에 있는 것", "스마트폰 앱 / 웹사이트", "빵 / 베이커리 종류",
+            "아이스크림 / 음료수 이름", "겨울에 생각나는 것", "여름휴가 때 챙기는 것", "부엌 / 주방 도구", "공포 / 무서운 것",
+            "동그란 모양의 물건", "빨간색인 것", "차가운 것", "뜨거운 것", "소리가 나는 물건",
+            "날아다니는 것", "물속에 사는 것", "선물로 주고 싶은 것", "놀이공원에 있는 것", "쌍자음으로 시작하는 단어",
+            "전통시장에서 볼 수 있는 것"
+        ];
+
+        // 3. Web Audio API 기반 내장 효과음 합성기 (외부 오디오 파일 없이 즉시 작동)
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContext) {
+                            this.ctx = new AudioContext();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    // 오디오 초기화 실패 시 무시
+                }
+            }
+
+            playTone(freq, type, duration, volume = 0.25, delay = 0) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                try {
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {
+                    // 오디오 컨텍스트 제한 시 무시
+                }
+            }
+
+            playKeyClick() {
+                this.playTone(580, 'triangle', 0.09, 0.3);
+                this.playTone(880, 'sine', 0.06, 0.15, 0.02);
+            }
+
+            playUndo() {
+                this.playTone(420, 'sine', 0.08, 0.2);
+                this.playTone(300, 'sine', 0.1, 0.2, 0.05);
+            }
+
+            playTurnPass() {
+                this.playTone(523.25, 'sine', 0.09, 0.25);
+                this.playTone(783.99, 'triangle', 0.14, 0.28, 0.06);
+            }
+
+            playTick(urgent = false) {
+                if (urgent) {
+                    this.playTone(980, 'square', 0.06, 0.16);
+                } else {
+                    this.playTone(660, 'sine', 0.04, 0.09);
+                }
+            }
+
+            playBuzzer() {
+                this.playTone(150, 'sawtooth', 0.55, 0.35);
+                this.playTone(110, 'square', 0.55, 0.3, 0.05);
+            }
+
+            playRoundWin() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, 'triangle', 0.22, 0.25, idx * 0.09);
+                });
+            }
+
+            playVictoryFanfare() {
+                const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                const times = [0, 0.12, 0.24, 0.36, 0.55, 0.72];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, 'triangle', 0.32, 0.3, times[idx]);
+                });
+            }
+        }
+
+        const sound = new SoundEffects();
+
+        // 4. 전역 게임 상태 관리 객체
+        const gameState = {
+            playerCount: 4,
+            turnDuration: 10, // 플레이어당 주어지는 제한 시간 (초)
+            winTarget: 3, // 목표 왕관 갯수
+            players: [], // { id, name, score, alive }
+            round: 1,
+            potCards: 1, // 현재 라운드에 걸린 왕관 갯수 (연장전 시 누적)
+            overtimeLevel: 1, // 1 = 일반 라운드(1개), 2 = 1차 연장전(2개), ...
+            starterIndex: 0,
+            currentPlayerIndex: 0,
+            currentTopic: '',
+            usedTopics: new Set(),
+            topicCandidates: ['', ''],
+            pressedKeys: new Array(CONSONANTS.length).fill(false),
+            currentTurnPressedIndices: [],
+            timeLeft: 10.0,
+            timerInterval: null,
+            lastTickSecond: 10,
+            isPaused: false
+        };
+
+        let pendingRouletteTopic = '';
+        let isRouletteSpinning = false;
+        let rouletteInterval = null;
+
+        function getAvailableTopicsPool() {
+            const unused = TOPIC_CARDS.filter(t => !gameState.usedTopics.has(t));
+            if (unused.length > 0) return unused;
+            gameState.usedTopics.clear();
+            return [...TOPIC_CARDS];
+        }
+
+        function drawTwoRandomTopics() {
+            const pool = [...getAvailableTopicsPool()].sort(() => Math.random() - 0.5);
+            const first = pool[0] || TOPIC_CARDS[0];
+            const second = pool[1] || TOPIC_CARDS.find(t => t !== first) || TOPIC_CARDS[0];
+            gameState.topicCandidates = [first, second];
+            el.topicText0.textContent = first;
+            el.topicText1.textContent = second;
+        }
+
+        function resetRouletteConfirmUI(labelText = null) {
+            pendingRouletteTopic = '';
+            isRouletteSpinning = false;
+            el.rouletteConfirmBox.classList.add('hidden');
+            el.rouletteDefaultActions.classList.remove('hidden');
+            if (labelText) {
+                el.rouletteTopicDisplay.textContent = labelText;
+            }
+        }
+
+        function spinRandomTopicRoulette() {
+            if (isRouletteSpinning) return;
+            isRouletteSpinning = true;
+            sound.playKeyClick();
+            el.rouletteConfirmBox.classList.add('hidden');
+
+            const pool = getAvailableTopicsPool();
+            const finalTopic = pool[Math.floor(Math.random() * pool.length)] || TOPIC_CARDS[0];
+            let ticks = 0;
+            const totalTicks = 12;
+
+            clearInterval(rouletteInterval);
+            rouletteInterval = setInterval(() => {
+                ticks++;
+                const preview = pool[Math.floor(Math.random() * pool.length)] || finalTopic;
+                el.rouletteTopicDisplay.textContent = ticks >= totalTicks ? finalTopic : preview;
+                sound.playTick(false);
+
+                if (ticks >= totalTicks) {
+                    clearInterval(rouletteInterval);
+                    isRouletteSpinning = false;
+                    pendingRouletteTopic = finalTopic;
+                    el.rouletteDefaultActions.classList.add('hidden');
+                    el.rouletteConfirmBox.classList.remove('hidden');
+                    sound.playTurnPass();
+                }
+            }, 65);
+        }
+
+        function startNewRoundSetup(isOvertimeContinuation = false) {
+            stopTimer();
+            clearInterval(rouletteInterval);
+            gameState.isPaused = false;
+
+            if (!isOvertimeContinuation) {
+                gameState.potCards = 1;
+                gameState.overtimeLevel = 1;
+                gameState.players.forEach(p => {
+                    p.alive = true;
+                });
+            } else {
+                gameState.potCards += 1;
+                gameState.overtimeLevel += 1;
+            }
+
+            if (!gameState.players[gameState.starterIndex] || !gameState.players[gameState.starterIndex].alive) {
+                const firstAlive = gameState.players.findIndex(p => p.alive);
+                gameState.starterIndex = firstAlive >= 0 ? firstAlive : 0;
+            }
+
+            const chooser = gameState.players[gameState.starterIndex];
+            el.topicRoundBadge.textContent = gameState.overtimeLevel > 1
+                ? `ROUND ${gameState.round} · 연장전 (턴당 ${gameState.overtimeLevel}개)`
+                : `ROUND ${gameState.round}`;
+            el.topicPotBadge.textContent = `걸린 왕관: ${gameState.potCards}개`;
+            el.topicChooserName.textContent = chooser ? chooser.name : '플레이어 1';
+            el.inputCustomTopic.value = '';
+
+            drawTwoRandomTopics();
+            resetRouletteConfirmUI(gameState.topicCandidates[0]);
+            showScreen('topic');
+        }
+
+        // 5. DOM 요소 캐싱
+        const screens = {
+            setup: document.getElementById('screen-setup'),
+            topic: document.getElementById('screen-topic'),
+            game: document.getElementById('screen-game'),
+            victory: document.getElementById('screen-victory')
+        };
+
+        const el = {
+            btnHome: document.getElementById('btn-home'),
+            btnSound: document.getElementById('btn-sound'),
+            soundIcon: document.getElementById('sound-icon'),
+            btnRules: document.getElementById('btn-rules'),
+            modalRules: document.getElementById('modal-rules'),
+
+            // Setup
+            setupSubtitleTime: document.getElementById('setup-subtitle-time'),
+            playerCountDisplay: document.getElementById('player-count-display'),
+            turnTimeDisplay: document.getElementById('turn-time-display'),
+            winTargetDisplay: document.getElementById('win-target-display'),
+            playerInputsContainer: document.getElementById('player-inputs-container'),
+            btnToggleAllTopics: document.getElementById('btn-toggle-all-topics'),
+            totalTopicsCountBadge: document.getElementById('total-topics-count-badge'),
+            allTopicsArrow: document.getElementById('all-topics-arrow'),
+            allTopicsPanel: document.getElementById('all-topics-panel'),
+            inputSearchTopics: document.getElementById('input-search-topics'),
+            allTopicsList: document.getElementById('all-topics-list'),
+
+            // Topic Screen
+            topicRoundBadge: document.getElementById('topic-round-badge'),
+            topicPotBadge: document.getElementById('topic-pot-badge'),
+            topicChooserName: document.getElementById('topic-chooser-name'),
+            rouletteTopicDisplay: document.getElementById('roulette-topic-display'),
+            rouletteDefaultActions: document.getElementById('roulette-default-actions'),
+            rouletteConfirmBox: document.getElementById('roulette-confirm-box'),
+            topicText0: document.getElementById('topic-text-0'),
+            topicText1: document.getElementById('topic-text-1'),
+            inputCustomTopic: document.getElementById('input-custom-topic'),
+
+            // Game Board
+            gameRoundLabel: document.getElementById('game-round-label'),
+            gameOvertimeBadge: document.getElementById('game-overtime-badge'),
+            gamePotCount: document.getElementById('game-pot-count'),
+            gamePotCountMobile: document.getElementById('game-pot-count-mobile'),
+            activePlayerName: document.getElementById('active-player-name'),
+            nextPlayerName: document.getElementById('next-player-name'),
+            requiredPressBadge: document.getElementById('required-press-badge'),
+            activeTopicTitle: document.getElementById('active-topic-title'),
+            tappleWheel: document.getElementById('tapple-wheel'),
+            btnCenterTimer: document.getElementById('btn-center-timer'),
+            timerSeconds: document.getElementById('timer-seconds'),
+            timerActionHint: document.getElementById('timer-action-hint'),
+            btnUndoKey: document.getElementById('btn-undo-key'),
+            btnFoulOut: document.getElementById('btn-foul-out'),
+            boardWinTarget: document.getElementById('board-win-target'),
+            boardWinTargetMobile: document.getElementById('board-win-target-mobile'),
+            aliveCountLabel: document.getElementById('alive-count-label'),
+            aliveCountLabelMobile: document.getElementById('alive-count-label-mobile'),
+            scoreboardList: document.getElementById('scoreboard-list'),
+
+            // Victory
+            winnerNameTitle: document.getElementById('winner-name-title'),
+            finalRankingsList: document.getElementById('final-rankings-list'),
+
+            // Modals & Toast
+            toastBanner: document.getElementById('toast-banner'),
+            toastContent: document.getElementById('toast-content'),
+            modalEvent: document.getElementById('modal-event'),
+            modalEventIcon: document.getElementById('modal-event-icon'),
+            modalEventTitle: document.getElementById('modal-event-title'),
+            modalEventDesc: document.getElementById('modal-event-desc'),
+            btnModalEventNext: document.getElementById('btn-modal-event-next')
+        };
+
+        // 6. 화면 전환 및 토스트 / 이벤트 모달 유틸리티
+        function showScreen(screenName) {
+            Object.values(screens).forEach(sec => sec.classList.add('hidden'));
+            screens[screenName].classList.remove('hidden');
+            el.btnHome.classList.toggle('hidden', screenName === 'setup');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        let toastTimeout = null;
+        function showToast(message, type = 'info') {
+            el.toastContent.textContent = message;
+            el.toastContent.className = 'px-5 py-2.5 rounded-full font-bold text-sm shadow-2xl backdrop-blur-md border ';
+
+            if (type === 'error') {
+                el.toastContent.className += 'bg-rose-950/95 border-rose-400 text-rose-100';
+            } else if (type === 'success') {
+                el.toastContent.className += 'bg-emerald-950/95 border-emerald-400 text-emerald-100';
+            } else {
+                el.toastContent.className += 'bg-slate-800/95 border-yellow-400/70 text-yellow-200';
+            }
+
+            el.toastBanner.classList.remove('opacity-0', '-translate-y-2');
+            el.toastBanner.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.toastBanner.classList.remove('opacity-100', 'translate-y-0');
+                el.toastBanner.classList.add('opacity-0', '-translate-y-2');
+            }, 2400);
+        }
+
+        let modalNextCallback = null;
+        function openEventModal({ icon, title, desc, buttonText = '계속 진행하기', onNext = null }) {
+            stopTimer();
+            gameState.isPaused = true;
+            el.modalEventIcon.textContent = icon;
+            el.modalEventTitle.textContent = title;
+            el.modalEventDesc.textContent = desc;
+            el.btnModalEventNext.textContent = buttonText;
+            modalNextCallback = onNext;
+            el.modalEvent.classList.remove('hidden');
+        }
+
+        el.btnModalEventNext.addEventListener('click', () => {
+            el.modalEvent.classList.add('hidden');
+            gameState.isPaused = false;
+            const cb = modalNextCallback;
+            modalNextCallback = null;
+            if (typeof cb === 'function') {
+                cb();
+            }
+        });
+
+        // 7. 참가자 설정 화면 로직
+        function renderPlayerInputs() {
+            const currentInputs = Array.from(el.playerInputsContainer.querySelectorAll('input')).map(inp => inp.value);
+            el.playerInputsContainer.innerHTML = '';
+
+            for (let i = 0; i < gameState.playerCount; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex items-center gap-2 bg-slate-800/60 border border-slate-700/70 rounded-xl px-3 py-2';
+
+                const badge = document.createElement('span');
+                badge.className = 'w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 text-xs font-extrabold flex items-center justify-center shrink-0';
+                badge.textContent = `${i + 1}`;
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 12;
+                input.placeholder = `플레이어 ${i + 1}`;
+                input.value = currentInputs[i] !== undefined ? currentInputs[i] : `플레이어 ${i + 1}`;
+                input.className = 'w-full bg-transparent text-white text-sm font-semibold focus:outline-none';
+                input.dataset.playerIndex = i;
+
+                wrapper.appendChild(badge);
+                wrapper.appendChild(input);
+                el.playerInputsContainer.appendChild(wrapper);
+            }
+
+            el.playerCountDisplay.textContent = `${gameState.playerCount}명`;
+            el.turnTimeDisplay.textContent = `${gameState.turnDuration}초`;
+            el.winTargetDisplay.textContent = `${gameState.winTarget}개`;
+            el.setupSubtitleTime.textContent = `${gameState.turnDuration}초 안에 주제에 맞는 단어를 외치고 초성을 누르세요!`;
+        }
+
+        // 전체 제시어 목록 렌더링 및 검색/토글 기능
+        function renderAllTopicsList(filterKeyword = '') {
+            el.totalTopicsCountBadge.textContent = `총 ${TOPIC_CARDS.length}개`;
+            el.allTopicsList.innerHTML = '';
+
+            const keyword = filterKeyword.trim().toLowerCase();
+            const filtered = TOPIC_CARDS.filter(topic => topic.toLowerCase().includes(keyword));
+
+            if (filtered.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-xs text-slate-500 py-2';
+                empty.textContent = '검색 결과와 일치하는 제시어가 없습니다.';
+                el.allTopicsList.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach((topic, idx) => {
+                const tag = document.createElement('span');
+                tag.className = 'px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-medium';
+                tag.textContent = `${idx + 1}. ${topic}`;
+                el.allTopicsList.appendChild(tag);
+            });
+        }
+
+        el.btnToggleAllTopics.addEventListener('click', () => {
+            sound.playKeyClick();
+            const isHidden = el.allTopicsPanel.classList.contains('hidden');
+            if (isHidden) {
+                el.allTopicsPanel.classList.remove('hidden');
+                el.allTopicsArrow.textContent = '▲ 접기';
+                renderAllTopicsList(el.inputSearchTopics.value);
+            } else {
+                el.allTopicsPanel.classList.add('hidden');
+                el.allTopicsArrow.textContent = '▼ 펼치기';
+            }
+        });
+
+        el.inputSearchTopics.addEventListener('input', (e) => {
+            renderAllTopicsList(e.target.value);
+        });
+
+        // 참가자 이름 수집 헬퍼
+        function getConfiguredPlayerNames() {
+            const inputs = Array.from(el.playerInputsContainer.querySelectorAll('input'));
+            return inputs.map((inp, idx) => {
+                const trimmed = inp.value.trim();
+                return trimmed || `플레이어 ${idx + 1}`;
+            });
+        }
+
+        document.getElementById('btn-dec-players').addEventListener('click', () => {
+            sound.playKeyClick();
+            if (gameState.playerCount > 2) {
+                gameState.playerCount--;
+                renderPlayerInputs();
+            }
+        });
+
+        document.getElementById('btn-inc-players').addEventListener('click', () => {
+            sound.playKeyClick();
+            if (gameState.playerCount < 10) {
+                gameState.playerCount++;
+                renderPlayerInputs();
+            }
+        });
+
+        document.getElementById('btn-dec-time').addEventListener('click', () => {
+            sound.playKeyClick();
+            if (gameState.turnDuration > 5) {
+                gameState.turnDuration -= 1;
+                renderPlayerInputs();
+            }
+        });
+
+        document.getElementById('btn-inc-time').addEventListener('click', () => {
+            sound.playKeyClick();
+            if (gameState.turnDuration < 30) {
+                gameState.turnDuration += 1;
+                renderPlayerInputs();
+            }
+        });
+
+        document.getElementById('btn-dec-target').addEventListener('click', () => {
+            sound.playKeyClick();
+            if (gameState.winTarget > 1) {
+                gameState.winTarget--;
+                renderPlayerInputs();
+            }
+        });
+
+        document.getElementById('btn-inc-target').addEventListener('click', () => {
+            sound.playKeyClick();
+            if (gameState.winTarget < 7) {
+                gameState.winTarget++;
+                renderPlayerInputs();
+            }
+        });
+
+        document.getElementById('btn-sort-players').addEventListener('click', () => {
+            sound.playKeyClick();
+            const names = getConfiguredPlayerNames();
+            const sorted = [...names].sort((a, b) => a.localeCompare(b, 'ko'));
+            const inputs = Array.from(el.playerInputsContainer.querySelectorAll('input'));
+            inputs.forEach((inp, idx) => {
+                inp.value = sorted[idx];
+            });
+            showToast('가나다순으로 정렬되었습니다!', 'success');
+        });
+
+        document.getElementById('btn-shuffle-players').addEventListener('click', () => {
+            sound.playKeyClick();
+            const names = getConfiguredPlayerNames();
+            const shuffled = [...names].sort(() => Math.random() - 0.5);
+            const inputs = Array.from(el.playerInputsContainer.querySelectorAll('input'));
+            inputs.forEach((inp, idx) => {
+                inp.value = shuffled[idx];
+            });
+            showToast('참가자 순서를 섞었습니다!');
+        });
+
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            sound.playTurnPass();
+            const names = getConfiguredPlayerNames();
+            gameState.players = names.map((name, idx) => ({
+                id: idx,
+                name,
+                score: 0,
+                alive: true
+            }));
+            gameState.round = 1;
+            gameState.potCards = 1;
+            gameState.overtimeLevel = 1;
+            gameState.starterIndex = 0;
+            gameState.usedTopics.clear();
+
+            startNewRoundSetup(false);
+        });
+
+        // 8. 주제 선택 및 랜덤 배정 로직
+        document.getElementById('btn-random-assign-start').addEventListener('click', () => {
+            spinRandomTopicRoulette();
+        });
+
+        document.getElementById('btn-confirm-roulette-start').addEventListener('click', () => {
+            if (isRouletteSpinning || !pendingRouletteTopic) return;
+            selectTopicAndBegin(pendingRouletteTopic);
+        });
+
+        document.getElementById('btn-reroll-roulette-confirm').addEventListener('click', () => {
+            spinRandomTopicRoulette();
+        });
+
+        document.getElementById('topic-choice-0').addEventListener('click', () => {
+            selectTopicAndBegin(gameState.topicCandidates[0]);
+        });
+
+        document.getElementById('topic-choice-1').addEventListener('click', () => {
+            selectTopicAndBegin(gameState.topicCandidates[1]);
+        });
+
+        document.getElementById('btn-reroll-topics').addEventListener('click', () => {
+            sound.playKeyClick();
+            drawTwoRandomTopics();
+            showToast('새로운 주제 카드가 나왔습니다!');
+        });
+
+        document.getElementById('btn-confirm-custom-topic').addEventListener('click', () => {
+            const custom = el.inputCustomTopic.value.trim();
+            if (!custom) {
+                showToast('주제를 입력해주세요!', 'error');
+                el.inputCustomTopic.focus();
+                return;
+            }
+            selectTopicAndBegin(custom);
+        });
+
+        el.inputCustomTopic.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('btn-confirm-custom-topic').click();
+            }
+        });
+
+        // 게임 진행 중 주제 랜덤 재배정 버튼
+        document.getElementById('btn-reroll-ingame-topic').addEventListener('click', () => {
+            sound.playKeyClick();
+            const pool = getAvailableTopicsPool().filter(t => t !== gameState.currentTopic);
+            const nextTopic = (pool.length ? pool : TOPIC_CARDS)[Math.floor(Math.random() * (pool.length ? pool.length : TOPIC_CARDS.length))];
+            gameState.currentTopic = nextTopic;
+            gameState.usedTopics.add(nextTopic);
+            el.activeTopicTitle.textContent = nextTopic;
+            showToast(`🎲 새 주제로 변경됨: ${nextTopic}`, 'success');
+        });
+
+        // 선택된 주제로 실제 라운드/연장전 플레이 시작
+        function selectTopicAndBegin(topicTitle) {
+            sound.playTurnPass();
+            gameState.currentTopic = topicTitle;
+            gameState.usedTopics.add(topicTitle);
+
+            // 버튼 상태 초기화 (19개 초성)
+            gameState.pressedKeys = new Array(CONSONANTS.length).fill(false);
+            gameState.currentTurnPressedIndices = [];
+            resetWheelVisuals();
+
+            gameState.currentPlayerIndex = gameState.players[gameState.starterIndex].alive
+                ? gameState.starterIndex
+                : getNextAlivePlayerIndex(gameState.starterIndex);
+
+            el.activeTopicTitle.textContent = topicTitle;
+            el.boardWinTarget.textContent = gameState.winTarget;
+            if (el.boardWinTargetMobile) el.boardWinTargetMobile.textContent = gameState.winTarget;
+
+            const isOvertime = gameState.overtimeLevel > 1;
+            el.gameRoundLabel.textContent = `ROUND ${gameState.round}`;
+            el.gameOvertimeBadge.classList.toggle('hidden', !isOvertime);
+            if (isOvertime) {
+                el.gameOvertimeBadge.textContent = `🔥 연장 라운드 (턴당 ${gameState.overtimeLevel}개!)`;
+            }
+            el.gamePotCount.textContent = `${gameState.potCards}개`;
+            if (el.gamePotCountMobile) el.gamePotCountMobile.textContent = `${gameState.potCards}개`;
+
+            renderScoreboard();
+            showScreen('game');
+            beginPlayerTurn(gameState.currentPlayerIndex);
+        }
+
+        // 9. 19개 초성(쌍자음 포함) 원형 휠 생성 및 제어
+        function buildTappleWheelButtons() {
+            const existingBtns = el.tappleWheel.querySelectorAll('.consonant-key');
+            existingBtns.forEach(b => b.remove());
+
+            const total = CONSONANTS.length; // 19개 초성
+            const radiusPercent = 41.2; // 원형 휠 중심으로부터 버튼 중심까지의 반지름(%)
+
+            CONSONANTS.forEach((char, idx) => {
+                // 상단(12시 방향, -90도)에서 시계방향으로 19개 균등 배치
+                const angleRad = (-90 + idx * (360 / total)) * (Math.PI / 180);
+                const xPercent = 50 + radiusPercent * Math.cos(angleRad);
+                const yPercent = 50 + radiusPercent * Math.sin(angleRad);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'consonant-key' + (DOUBLE_CONSONANTS.has(char) ? ' double-consonant' : '');
+                btn.style.left = `${xPercent}%`;
+                btn.style.top = `${yPercent}%`;
+                btn.style.transform = 'translate(-50%, -50%)';
+                btn.textContent = char;
+                btn.dataset.index = idx;
+                btn.dataset.char = char;
+                btn.title = DOUBLE_CONSONANTS.has(char) ? `쌍자음 ${char}` : `자음 ${char}`;
+
+                btn.addEventListener('click', () => handleConsonantPress(idx));
+                el.tappleWheel.appendChild(btn);
+            });
+        }
+
+        function resetWheelVisuals() {
+            const btns = el.tappleWheel.querySelectorAll('.consonant-key');
+            btns.forEach((btn, idx) => {
+                btn.classList.remove('pressed', 'current-turn-pressed');
+                btn.disabled = false;
+                const char = CONSONANTS[idx];
+                btn.style.transform = 'translate(-50%, -50%)';
+                btn.className = 'consonant-key' + (DOUBLE_CONSONANTS.has(char) ? ' double-consonant' : '');
+            });
+            el.btnUndoKey.disabled = true;
+        }
+
+        function handleConsonantPress(idx) {
+            if (gameState.isPaused || screens.game.classList.contains('hidden')) return;
+            if (gameState.pressedKeys[idx]) {
+                showToast(`'${CONSONANTS[idx]}' 초성은 이미 사용되었습니다!`, 'error');
+                return;
+            }
+
+            const requiredCount = gameState.overtimeLevel;
+            if (gameState.currentTurnPressedIndices.length >= requiredCount) {
+                showToast(`이번 턴에 누를 수 있는 초성(${requiredCount}개)을 이미 다 눌렀어요! 중앙 타이머를 눌러 턴을 넘기세요.`);
+                return;
+            }
+
+            sound.playKeyClick();
+            gameState.pressedKeys[idx] = true;
+            gameState.currentTurnPressedIndices.push(idx);
+
+            const btn = el.tappleWheel.querySelector(`.consonant-key[data-index="${idx}"]`);
+            if (btn) {
+                btn.classList.add('pressed', 'current-turn-pressed');
+                btn.disabled = true;
+            }
+
+            el.btnUndoKey.disabled = false;
+            updateTurnBadge();
+
+            // 19개 초성이 모두 눌렸는지 확인
+            const remainingKeys = gameState.pressedKeys.filter(p => !p).length;
+            if (remainingKeys === 0) {
+                stopTimer();
+                setTimeout(() => {
+                    checkEndConditionAfterKeyPress();
+                }, 250);
+            }
+        }
+
+        // 방금 누른 초성 취소 (실수 방지용)
+        el.btnUndoKey.addEventListener('click', () => {
+            if (gameState.currentTurnPressedIndices.length === 0 || gameState.isPaused) return;
+            sound.playUndo();
+            const lastIdx = gameState.currentTurnPressedIndices.pop();
+            gameState.pressedKeys[lastIdx] = false;
+
+            const btn = el.tappleWheel.querySelector(`.consonant-key[data-index="${lastIdx}"]`);
+            if (btn) {
+                const char = CONSONANTS[lastIdx];
+                btn.className = 'consonant-key' + (DOUBLE_CONSONANTS.has(char) ? ' double-consonant' : '');
+                btn.style.transform = 'translate(-50%, -50%)';
+                btn.disabled = false;
+            }
+
+            if (gameState.currentTurnPressedIndices.length === 0) {
+                el.btnUndoKey.disabled = true;
+            }
+            updateTurnBadge();
+            showToast(`'${CONSONANTS[lastIdx]}' 선택이 취소되었습니다.`);
+        });
+
+        function updateTurnBadge() {
+            const required = gameState.overtimeLevel;
+            const current = gameState.currentTurnPressedIndices.length;
+            el.requiredPressBadge.textContent = `${current} / ${required}개`;
+
+            if (current >= required) {
+                el.requiredPressBadge.className = 'text-xs px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-bold';
+                el.timerActionHint.textContent = '터치해서 턴 넘기기!';
+            } else {
+                el.requiredPressBadge.className = 'text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold';
+                el.timerActionHint.textContent = required > 1 ? `초성 ${required}개 누르고 터치!` : '초성 누르고 터치!';
+            }
+        }
+
+        // 10. 턴 진행 및 설정된 제한 시간 타이머 로직
+        function beginPlayerTurn(playerIdx) {
+            stopTimer();
+            gameState.currentPlayerIndex = playerIdx;
+            gameState.currentTurnPressedIndices = [];
+            el.btnUndoKey.disabled = true;
+
+            const player = gameState.players[playerIdx];
+            el.activePlayerName.textContent = player.name;
+
+            const aliveCount = gameState.players.filter(p => p.alive).length;
+            if (aliveCount > 1) {
+                const upcomingIdx = getNextAlivePlayerIndex(playerIdx);
+                el.nextPlayerName.textContent = `${gameState.players[upcomingIdx].name} →`;
+            } else {
+                el.nextPlayerName.textContent = '최후의 1인!';
+            }
+
+            updateTurnBadge();
+            renderScoreboard();
+
+            gameState.timeLeft = gameState.turnDuration;
+            gameState.lastTickSecond = Math.ceil(gameState.turnDuration);
+            el.timerSeconds.textContent = gameState.timeLeft.toFixed(1);
+            el.btnCenterTimer.classList.remove('urgent');
+
+            const startTime = performance.now();
+            const durationMs = gameState.turnDuration * 1000;
+
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.isPaused) return;
+                const elapsed = performance.now() - startTime;
+                const remaining = Math.max(0, (durationMs - elapsed) / 1000);
+                gameState.timeLeft = remaining;
+                el.timerSeconds.textContent = remaining.toFixed(1);
+
+                const ceilSec = Math.ceil(remaining);
+                if (ceilSec < gameState.lastTickSecond && ceilSec > 0) {
+                    gameState.lastTickSecond = ceilSec;
+                    sound.playTick(ceilSec <= 3);
+                }
+
+                if (remaining <= 3.0 && remaining > 0) {
+                    el.btnCenterTimer.classList.add('urgent');
+                }
+
+                if (remaining <= 0) {
+                    stopTimer();
+                    handlePlayerEliminated(playerIdx, 'timeout');
+                }
+            }, 50);
+        }
+
+        function stopTimer() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+                gameState.timerInterval = null;
+            }
+            el.btnCenterTimer.classList.remove('urgent');
+        }
+
+        // 중앙 빨간 타이머 버튼 클릭 -> 턴 넘기기
+        el.btnCenterTimer.addEventListener('click', () => {
+            if (gameState.isPaused || screens.game.classList.contains('hidden')) return;
+
+            const required = gameState.overtimeLevel;
+            const pressedCount = gameState.currentTurnPressedIndices.length;
+
+            if (pressedCount < required) {
+                showToast(`초성 버튼을 ${required}개 눌러야 턴을 넘길 수 있습니다!`, 'error');
+                return;
+            }
+
+            gameState.currentTurnPressedIndices.forEach(idx => {
+                const btn = el.tappleWheel.querySelector(`.consonant-key[data-index="${idx}"]`);
+                if (btn) {
+                    btn.classList.remove('current-turn-pressed');
+                }
+            });
+
+            sound.playTurnPass();
+            stopTimer();
+
+            if (checkEndConditionAfterKeyPress()) {
+                return;
+            }
+
+            const nextIdx = getNextAlivePlayerIndex(gameState.currentPlayerIndex);
+            beginPlayerTurn(nextIdx);
+        });
+
+        // 오답 / 중복 / 누를 수 없는 초성 등으로 탈락 처리 버튼
+        el.btnFoulOut.addEventListener('click', () => {
+            if (gameState.isPaused || screens.game.classList.contains('hidden')) return;
+
+            gameState.currentTurnPressedIndices.forEach(idx => {
+                gameState.pressedKeys[idx] = false;
+                const btn = el.tappleWheel.querySelector(`.consonant-key[data-index="${idx}"]`);
+                if (btn) {
+                    const char = CONSONANTS[idx];
+                    btn.className = 'consonant-key' + (DOUBLE_CONSONANTS.has(char) ? ' double-consonant' : '');
+                    btn.style.transform = 'translate(-50%, -50%)';
+                    btn.disabled = false;
+                }
+            });
+            gameState.currentTurnPressedIndices = [];
+
+            handlePlayerEliminated(gameState.currentPlayerIndex, 'foul');
+        });
+
+        // 11. 탈락, 연장 라운드, 라운드 승리 및 최종 우승 판정
+        function handlePlayerEliminated(playerIdx, reason) {
+            stopTimer();
+            const player = gameState.players[playerIdx];
+            player.alive = false;
+            sound.playBuzzer();
+            renderScoreboard();
+
+            const alivePlayers = gameState.players.filter(p => p.alive);
+            const title = reason === 'timeout' ? '⏰ 시간 초과!' : '🚫 탈락 발생!';
+            const desc = reason === 'timeout'
+                ? `${player.name}님이 ${gameState.turnDuration}초 안에 차례를 넘기지 못해 탈락했습니다!`
+                : `${player.name}님이 오답·중복·초성 불가 판정으로 탈락했습니다!`;
+
+            openEventModal({
+                icon: reason === 'timeout' ? '⏰' : '🚫',
+                title,
+                desc,
+                buttonText: alivePlayers.length <= 1 ? '라운드 결과 보기' : '다음 사람 계속',
+                onNext: () => {
+                    if (alivePlayers.length === 1) {
+                        awardRoundToWinner(alivePlayers[0]);
+                    } else if (alivePlayers.length === 0) {
+                        gameState.round += 1;
+                        startNewRoundSetup(false);
+                    } else {
+                        const nextIdx = getNextAlivePlayerIndex(playerIdx);
+                        beginPlayerTurn(nextIdx);
+                    }
+                }
+            });
+        }
+
+        function checkEndConditionAfterKeyPress() {
+            const alivePlayers = gameState.players.filter(p => p.alive);
+            if (alivePlayers.length === 1) {
+                awardRoundToWinner(alivePlayers[0]);
+                return true;
+            }
+
+            const anyKeyLeft = gameState.pressedKeys.some(p => !p);
+            if (!anyKeyLeft) {
+                const nextOvertimeLevel = gameState.overtimeLevel + 1;
+                openEventModal({
+                    icon: '🔥',
+                    title: '19개 초성 올킬! 연장 라운드 돌입!',
+                    desc: `모든 초성이 사용되었습니다! 생존자 ${alivePlayers.length}명이 연장전을 펼칩니다. 이제 한 턴에 단어 ${nextOvertimeLevel}개를 말하고 초성 ${nextOvertimeLevel}개를 누르세요!`,
+                    buttonText: '연장전 주제 뽑기 🔥',
+                    onNext: () => {
+                        gameState.starterIndex = getNextAlivePlayerIndex(gameState.currentPlayerIndex);
+                        startNewRoundSetup(true);
+                    }
+                });
+                return true;
+            }
+            return false;
+        }
+
+        function awardRoundToWinner(winner) {
+            stopTimer();
+            winner.score += gameState.potCards;
+            sound.playRoundWin();
+            renderScoreboard();
+
+            if (winner.score >= gameState.winTarget) {
+                openEventModal({
+                    icon: '👑',
+                    title: `${winner.name}님 최종 우승!`,
+                    desc: `이번 라운드 왕관 ${gameState.potCards}개를 획득하여 총 ${winner.score}개(목표 왕관 갯수 ${gameState.winTarget}개)로 최종 승리했습니다!`,
+                    buttonText: '시상식 보기 🎉',
+                    onNext: () => showVictoryScreen(winner)
+                });
+            } else {
+                const nextRoundNum = gameState.round + 1;
+                openEventModal({
+                    icon: '🎉',
+                    title: `${winner.name}님 라운드 승리!`,
+                    desc: `최후의 1인으로 살아남아 왕관 ${gameState.potCards}개를 획득했습니다! (보유 왕관 ${winner.score} / ${gameState.winTarget}개)\n다음 라운드는 ${winner.name}님이 시작합니다.`,
+                    buttonText: `ROUND ${nextRoundNum} 시작하기`,
+                    onNext: () => {
+                        gameState.round = nextRoundNum;
+                        gameState.starterIndex = winner.id;
+                        startNewRoundSetup(false);
+                    }
+                });
+            }
+        }
+
+        function getNextAlivePlayerIndex(fromIdx) {
+            const total = gameState.players.length;
+            for (let offset = 1; offset <= total; offset++) {
+                const candidate = (fromIdx + offset) % total;
+                if (gameState.players[candidate].alive) {
+                    return candidate;
+                }
+            }
+            return fromIdx;
+        }
+
+        // 12. 스코어보드 렌더링
+        function renderScoreboard() {
+            const aliveCount = gameState.players.filter(p => p.alive).length;
+            const aliveText = `생존 ${aliveCount}/${gameState.players.length}명`;
+            el.aliveCountLabel.textContent = aliveText;
+            if (el.aliveCountLabelMobile) el.aliveCountLabelMobile.textContent = aliveText;
+            el.scoreboardList.innerHTML = '';
+
+            gameState.players.forEach((p, idx) => {
+                const isCurrent = p.alive && idx === gameState.currentPlayerIndex && !screens.game.classList.contains('hidden');
+                const card = document.createElement('div');
+
+                let classes = 'px-2.5 py-2 rounded-xl border transition flex flex-col justify-between ';
+                if (!p.alive) {
+                    classes += 'bg-rose-950/45 border-rose-800/70 opacity-75';
+                } else if (isCurrent) {
+                    classes += 'bg-gradient-to-r from-yellow-400 to-amber-300 border-yellow-200 text-slate-950 shadow-lg shadow-yellow-400/25 ring-2 ring-yellow-300/60';
+                } else {
+                    classes += 'bg-slate-800/75 border-slate-700/80 text-white';
+                }
+                card.className = classes;
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-1 mb-0.5';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = `font-extrabold text-xs truncate ${
+                    !p.alive
+                        ? 'line-through text-rose-300/80'
+                        : isCurrent
+                            ? 'text-slate-950'
+                            : 'text-white'
+                }`;
+                nameSpan.textContent = p.name;
+
+                const statusSpan = document.createElement('span');
+                statusSpan.className = 'text-[10px] px-1.5 py-0.5 rounded font-black shrink-0 ' + (
+                    !p.alive
+                        ? 'bg-rose-900 text-rose-200 border border-rose-700/70'
+                        : isCurrent
+                            ? 'bg-slate-950 text-yellow-300'
+                            : 'bg-slate-900/80 text-emerald-300'
+                );
+                statusSpan.textContent = !p.alive ? '탈락' : isCurrent ? '차례' : '생존';
+
+                topRow.appendChild(nameSpan);
+                topRow.appendChild(statusSpan);
+
+                const scoreRow = document.createElement('div');
+                scoreRow.className = `flex items-center justify-between text-[11px] ${
+                    !p.alive ? 'text-rose-200/70' : isCurrent ? 'text-slate-900 font-bold' : 'text-slate-400'
+                }`;
+                scoreRow.innerHTML = `<span>왕관</span><strong class="${isCurrent ? 'text-slate-950' : 'text-sky-300'} font-game text-xs">👑 ${p.score}개</strong>`;
+
+                card.appendChild(topRow);
+                card.appendChild(scoreRow);
+                el.scoreboardList.appendChild(card);
+            });
+        }
+
+        // 13. 최종 우승 화면 및 폭죽 애니메이션
+        function showVictoryScreen(winner) {
+            stopTimer();
+            el.winnerNameTitle.textContent = `${winner.name} 우승!`;
+            el.finalRankingsList.innerHTML = '';
+
+            const ranked = [...gameState.players].sort((a, b) => b.score - a.score);
+            ranked.forEach((p, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800';
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}위`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-game text-lg">${medal}</span>
+                        <span class="font-bold text-white">${p.name}</span>
+                    </div>
+                    <span class="font-game text-lg text-yellow-400">👑 ${p.score}개</span>
+                `;
+                el.finalRankingsList.appendChild(row);
+            });
+
+            sound.playVictoryFanfare();
+            launchConfetti();
+            showScreen('victory');
+        }
+
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#facc15', '#38bdf8', '#f87171', '#34d399', '#c084fc', '#fb923c'];
+            const pieces = Array.from({ length: 120 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: 8 + Math.random() * 8,
+                h: 5 + Math.random() * 6,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vy: 2.5 + Math.random() * 4.5,
+                vx: (Math.random() - 0.5) * 3,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.2
+            }));
+
+            let frame = 0;
+            function draw() {
+                frame++;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    p.rot += p.vRot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                if (frame < 220) {
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            draw();
+        }
+
+        // 14. 게임 종료 후 재시작 / 설정 복귀 버튼
+        document.getElementById('btn-play-again-same').addEventListener('click', () => {
+            sound.playTurnPass();
+            gameState.players.forEach(p => {
+                p.score = 0;
+                p.alive = true;
+            });
+            gameState.round = 1;
+            gameState.potCards = 1;
+            gameState.overtimeLevel = 1;
+            gameState.starterIndex = 0;
+            gameState.usedTopics.clear();
+            startNewRoundSetup(false);
+        });
+
+        document.getElementById('btn-back-to-setup').addEventListener('click', () => {
+            sound.playKeyClick();
+            stopTimer();
+            showScreen('setup');
+        });
+
+        // 15. 상단 네비게이션 (홈, 사운드, 규칙 모달)
+        el.btnHome.addEventListener('click', () => {
+            stopTimer();
+            gameState.isPaused = false;
+            el.modalEvent.classList.add('hidden');
+            showScreen('setup');
+        });
+
+        el.btnSound.addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            el.soundIcon.textContent = sound.enabled ? '🔊' : '🔇';
+            if (sound.enabled) {
+                sound.playKeyClick();
+                showToast('효과음이 켜졌습니다.');
+            } else {
+                showToast('효과음이 꺼졌습니다.');
+            }
+        });
+
+        el.btnRules.addEventListener('click', () => {
+            sound.playKeyClick();
+            if (!screens.game.classList.contains('hidden') && gameState.timerInterval) {
+                gameState.isPaused = true;
+            }
+            el.modalRules.classList.remove('hidden');
+        });
+
+        function closeRulesModal() {
+            el.modalRules.classList.add('hidden');
+            if (el.modalEvent.classList.contains('hidden')) {
+                gameState.isPaused = false;
+            }
+        }
+
+        document.getElementById('btn-close-rules').addEventListener('click', closeRulesModal);
+        document.getElementById('btn-confirm-rules').addEventListener('click', closeRulesModal);
+
+        // 16. 키보드 단축키 지원 (스페이스바로 타이머 턴 넘기기, 백스페이스로 취소)
+        window.addEventListener('keydown', (e) => {
+            if (screens.game.classList.contains('hidden') || gameState.isPaused) return;
+            if (!el.modalEvent.classList.contains('hidden') || !el.modalRules.classList.contains('hidden')) return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                el.btnCenterTimer.click();
+            } else if (e.code === 'Backspace') {
+                e.preventDefault();
+                el.btnUndoKey.click();
+            }
+        });
+
+        // 17. 창 리사이즈 시 폭죽 캔버스 크기 동기화
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+
+        // 18. 초기화 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            renderPlayerInputs();
+            renderAllTopicsList();
+            buildTappleWheelButtons();
+        });
+    </script>
+</body>
+</html>
